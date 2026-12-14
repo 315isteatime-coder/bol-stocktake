@@ -99,6 +99,9 @@ th{font-size:13px;color:var(--mute);font-weight:600}td:first-child,th:first-chil
 .ph{position:relative;aspect-ratio:3/4;border-radius:7px;overflow:hidden;background:var(--photo);display:block;width:100%}
 .ph img{width:100%;height:100%;object-fit:cover;display:block}
 .ph span{position:absolute;left:0;right:0;bottom:0;padding:4px 6px;font-size:12px;background:#15181abf;color:#fff;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.addsz{margin-top:16px}.addsz .chips{padding:0;flex-wrap:wrap;overflow:visible}.addsz .chip,.zs .chip{min-width:52px;min-height:46px}
+.rmz{font-size:13px;color:var(--mute);text-decoration:underline;text-underline-offset:3px;min-height:44px;padding-right:16px}
+.ph .del{position:absolute;top:0;right:0;width:44px;height:44px;display:grid;place-items:center}.ph .del i{width:28px;height:28px;border-radius:50%;background:#15181acc;color:#fff;font:600 18px/28px var(--sans);text-align:center}
 .up{position:relative;overflow:hidden;margin-top:12px}.up input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font-size:0}
 
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);padding:0 0 var(--safe)}
@@ -142,11 +145,13 @@ const STAT={DRAFT:'網站未上架',UNLISTED:'網站隱藏',MANUAL:'員工加嘅
 const CATS=['上衣','恤衫','衛衣針織','背心','外套','褲','裙','配件'];
 const COLS={褲:['腰圍','臀圍','褲長','大腿圍','褲腳'],裙:['腰圍','臀圍','裙長','下擺'],背心:['衣長','胸圍','肩寬'],配件:['長','闊','高']};
 const ERR={pin:'PIN 碼唔啱，再試一次。',wait:'試錯太多次，等 15 分鐘再試。',name:'請填名。',net:'連唔到網絡，檢查下 Wi-Fi 或者數據再試。',closed:'今輪點貨已經完結，入唔到數。',
-  file:'呢張相用唔到，試下換另一張。',forbidden:'你嘅 PIN 做唔到呢樣嘢。',pinformat:'PIN 要 6 至 12 個數字。',pinsame:'員工同管理嘅 PIN 唔可以一樣。',title:'請填貨品名。'};
+  file:'呢張相用唔到，試下換另一張。',forbidden:'你嘅 PIN 做唔到呢樣嘢。',pinformat:'PIN 要 6 至 12 個數字。',pinsame:'員工同管理嘅 PIN 唔可以一樣。',title:'請填貨品名。',
+  sizes:'請揀或者打個尺碼。',color:'請揀顏色。',sizehas:'呢個碼已經有。',toomany:'呢件貨嘅碼太多，加唔到。',counted:'呢個碼入過數，移走唔到。',lastsize:'最少要留一個碼。',variant:'呢個碼移走唔到。',product:'名單搵唔到呢件貨。'};
+const SZ=['XS','S','M','L','XL','F'],szn=s=>s==='F'?'均碼':s,moreSizes=s=>s.split(/[,，、\s]+/).filter(Boolean);
 const $=(s,r=document)=>r.querySelector(s),app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k,d){try{return JSON.parse(localStorage.getItem('bolstock_'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('bolstock_'+k,JSON.stringify(v))}catch{}}};
-const S={me:LS.get('me'),store:LS.get('store','hl'),products:[],byId:{},rounds:[],round:null,counts:{},notes:{},photos:[],urls:{},pend:LS.get('pend',{}),
+const S={me:LS.get('me'),store:LS.get('store','hl'),products:[],byId:{},rounds:[],round:null,counts:{},notes:{},photos:[],urls:{},ver:null,pend:LS.get('pend',{}),
   f:{st:'todo',cat:'',q:''},rep:{data:null,id:null,f:'diff',zero:false},offline:false,scroll:0,editing:false,kind:'item'};
 
 async function api(a,body={}){
@@ -164,7 +169,8 @@ function ask(title,text,btns){return new Promise(res=>{const d=$('#dlg');let v=n
   d.onclick=e=>{const b=e.target.closest('[data-i]');if(b){v=btns[b.dataset.i][1];d.close()}};d.onclose=()=>res(v);d.showModal()})}
 
 /* ---------- 資料 ---------- */
-async function loadCatalog(){const d=await api('catalog');S.products=d.products;S.rounds=d.rounds;S.byId=Object.fromEntries(d.products.map(p=>[p.id,p]))}
+// 舊 object 就地更新：開緊嘅貨品頁會即刻用到新尺碼
+async function loadCatalog(){const d=await api('catalog'),old=S.byId;S.products=d.products.map(p=>old[p.id]?Object.assign(old[p.id],p,{_s:undefined}):p);S.rounds=d.rounds;S.byId=Object.fromEntries(S.products.map(p=>[p.id,p]))}
 let sig='';
 async function pull(){
   if(!S.me)return;
@@ -175,7 +181,8 @@ async function pull(){
     S.photos=d.photos;
     const need=d.photos.map(p=>p.path).filter(p=>!S.urls[p]);
     if(need.length)Object.assign(S.urls,(await api('urls',{paths:need})).urls);
-    const ns=JSON.stringify([d.round&&d.round.id,d.counts,d.notes,d.photos.map(p=>p.id)]);
+    if(d.ver!==S.ver){if(S.ver!==null)await loadCatalog();S.ver=d.ver}
+    const ns=JSON.stringify([d.ver,d.round&&d.round.id,d.counts,d.notes,d.photos.map(p=>p.id)]);
     if(ns!==sig){sig=ns;refresh()}
   }catch(e){if(e.code==='net')S.offline=true}
   status();
@@ -219,7 +226,7 @@ async function flush(){
   if(Object.keys(S.pend).length){clearTimeout(ft);ft=setTimeout(flush,S.offline?5000:300)}
 }
 const prodOf=v=>S.products.find(p=>p.variants.some(x=>x.id===v));
-const label=v=>[v.color,v.size].filter(Boolean).join(' ')||'件數';
+const label=v=>[v.color,v.size==='F'?'均碼':v.size].filter(Boolean).join(' ')||'件數';
 function status(){const e=$('#sync');if(!e)return;const n=Object.keys(S.pend).length;
   e.textContent=S.offline?(n?`冇網絡，${n} 個數未上載`:'冇網絡'):n?'儲存緊⋯':'已儲存';e.style.color=S.offline?'var(--red)':'var(--mute)'}
 
@@ -277,18 +284,18 @@ function drawList(){
   status();
 }
 function rail(p){const multi=new Set(p.variants.map(v=>v.color)).size>1;
-  return p.variants.map(v=>{const q=val(v.id);return `<span class="t num ${q===null?'':'on'}">${esc((multi?v.color.replace(' / ','')+' ':'')+(v.size||(multi?'':'件數')))} <b>${q??'–'}</b></span>`}).join('')}
+  return p.variants.map(v=>{const q=val(v.id);return `<span class="t num ${q===null?'':'on'}">${esc((multi?v.color.replace(' / ','')+' ':'')+(szn(v.size)||(multi?'':'件數')))} <b>${q??'–'}</b></span>`}).join('')}
 
 function vProduct(p){view='p';S.cur=p;window.scrollTo(0,0);
-  const groups=[...new Set(p.variants.map(v=>v.color))],note=S.notes[p.id+'|'+S.store];
+  const note=S.notes[p.id+'|'+S.store];
   const ims=[...p.images.map(u=>cdn(u,900)),...(p.images.length?[]:pics(p).filter(x=>x.kind==='item').map(x=>S.urls[x.path]))];
   app.innerHTML=`<div class="bk"><button data-go="">‹ 返去</button><span class="s">${STORE[S.store]}　<span id="sync" class="sm" style="font-weight:400"></span></span></div>
   ${ims.length?`<div class="pics"><div class="sc" id="sc">${ims.map((u,i)=>`<button aria-label="放大第 ${i+1} 張相"><img src="${esc(u)}" alt="" ${i?'loading="lazy"':''}></button>`).join('')}</div><span class="n num" id="pn">1 / ${ims.length}</span></div>`:''}
   <section class="sec" style="margin-top:0"><h1>${esc(p.title)}</h1><p class="mute">${esc([p.zh,p.price?'HK$'+Number(p.price):''].filter(Boolean).join('　'))}</p>${badge(p)}
    ${S.round?'':'<p class="banner" style="margin:12px 0 0">而家冇開緊點貨，入唔到數。</p>'}
-   <div id="rows">${groups.map(g=>(g&&p.variants.some(v=>v.color===g&&v.size)?`<p class="cg">${esc(g)}</p>`:'')+p.variants.filter(v=>v.color===g).map(v=>`<div class="cr"><div class="sz"><b${v.size?'':' style="font-size:17px"'}>${esc(v.size||v.color||'件數')}</b><small>${esc(v.sku)}</small><small data-by="${v.id}"></small></div>
-     <div class="st" data-v="${v.id}"><button aria-label="減一" data-d="-1">−</button><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="–" aria-label="${esc(label(v))} 件數"><button aria-label="加一" data-d="1">+</button></div></div>`).join('')).join('')}</div>
-   <div class="tot"><span>合共 <span class="num" id="sum"></span> 件</span><button class="btn s q" id="zero">未填嘅全部 0</button></div></section>
+   <div id="rows"></div>
+   <div class="tot"><span>合共 <span class="num" id="sum"></span> 件</span><button class="btn s q" id="zero">未填嘅全部 0</button></div>
+   <div id="addsz" class="addsz"></div></section>
   <section class="sec"><div id="chart"></div></section>
   <section class="sec"><h2>員工相片</h2><div class="seg" id="kind" style="margin-top:12px">${Object.entries(KIND).map(([k,n])=>`<button data-k="${k}" aria-pressed="${S.kind===k}">${n}</button>`).join('')}</div>
    <label class="btn up"><span id="upt">影相或者揀相</span><input type="file" accept="image/*" multiple id="file" aria-label="上載相片"></label><div class="gr" id="ph"></div></section>
@@ -299,7 +306,7 @@ function vProduct(p){view='p';S.cur=p;window.scrollTo(0,0);
     if(n)location.replace('#/p/'+n.id);else{toast(S.f.cat?`${S.f.cat}全部點完`:'全部點完');go('/')}};
   const sc=$('#sc');if(sc){sc.onscroll=()=>{$('#pn').textContent=Math.round(sc.scrollLeft/sc.clientWidth)+1+' / '+ims.length};sc.onclick=e=>{const b=e.target.closest('button');if(b)zoom(ims.map(u=>u.replace('width=900','width=1600')),[...sc.children].indexOf(b))}}
   const rows=$('#rows');
-  rows.onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;const v=b.parentNode.dataset.v,q=val(v);setQty(v,Math.min(9999,Math.max(0,(q??0)+ +b.dataset.d)))};
+  rows.onclick=e=>{const r=e.target.closest('[data-rm]');if(r)return rmSize(p,r.dataset.rm);const b=e.target.closest('[data-d]');if(!b)return;const v=b.parentNode.dataset.v,q=val(v);setQty(v,Math.min(9999,Math.max(0,(q??0)+ +b.dataset.d)))};
   rows.addEventListener('focusin',e=>{if(e.target.matches('input'))e.target.select()});
   rows.oninput=e=>{const i=e.target,c=i.value.replace(/\D/g,'').slice(0,4);if(c!==i.value)i.value=c;setQty(i.parentNode.dataset.v,c===''?null:+c)};
   rows.onkeydown=e=>{if(e.key==='Enter'){const a=[...rows.querySelectorAll('input')],n=a[a.indexOf(e.target)+1];n?n.focus():e.target.blur()}};
@@ -310,8 +317,30 @@ function vProduct(p){view='p';S.cur=p;window.scrollTo(0,0);
   $('#note').onchange=async e=>{const body=e.target.value.trim(),k=p.id+'|'+S.store;
     try{await api('note',{product:p.id,store:S.store,body});if(body)S.notes[k]={body,by_name:S.me.name};else delete S.notes[k];toast('備註已儲存')}catch(x){toast(msg(x))}};
   if($('#rm'))$('#rm').onclick=async()=>{if(await ask('移走呢件貨？','名單唔會再見到佢，已經入咗嘅數會留喺紀錄。',[['移走',1],['唔移',null]])){try{await api('hide',{product:p.id});S.products=S.products.filter(x=>x!==p);delete S.byId[p.id];go('/')}catch(x){toast(msg(x))}}};
-  drawChart(p);drawPhotos(p);patch();status();
+  drawRows(p);drawAdd(p,false);drawChart(p);drawPhotos(p);patch();status();
 }
+function drawRows(p){const ae=document.activeElement,fv=ae&&ae.closest&&ae.closest('#rows .st');
+  $('#rows').dataset.ids=p.variants.map(v=>v.id).join();
+  $('#rows').innerHTML=[...new Set(p.variants.map(v=>v.color))].map(g=>(g&&p.variants.some(v=>v.color===g&&v.size)?`<p class="cg">${esc(g)}</p>`:'')+p.variants.filter(v=>v.color===g).map(v=>`<div class="cr"><div class="sz"><b${v.size?'':' style="font-size:17px"'}>${esc(v.size==='F'?'均碼':v.size||v.color||'件數')}</b><small>${esc(v.sku)}</small><small data-by="${esc(v.id)}"></small>${/^s/.test(v.id)?`<button class="rmz" data-rm="${esc(v.id)}">員工加嘅碼，移走</button>`:''}</div>
+     <div class="st" data-v="${esc(v.id)}"><button aria-label="減一" data-d="-1">−</button><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="–" aria-label="${esc(label(v))} 件數"><button aria-label="加一" data-d="1">+</button></div></div>`).join('')).join('');
+  if(fv){const i=$(`.st[data-v="${CSS.escape(fv.dataset.v)}"] input`);if(i){i.value=val(fv.dataset.v)??'';i.focus()}}}
+// 現有貨品加尺碼
+function drawAdd(p,open){const e=$('#addsz');
+  if(!open){e.innerHTML='<button class="btn q" id="az">＋ 加尺碼</button>';$('#az').onclick=()=>drawAdd(p,true);return}
+  const cols=[...new Set(p.variants.map(v=>v.color))],have=z=>cols.every(c=>p.variants.some(v=>v.color===c&&v.size.toUpperCase()===z)),left=SZ.filter(z=>!have(z));
+  e.innerHTML=`<form><h2>加尺碼</h2>${left.length?`<div class="fld"><span>尺碼（可以揀幾個）</span><div class="chips">${left.map(z=>`<button type="button" class="chip" data-z="${z}" aria-pressed="false">${szn(z)}</button>`).join('')}</div></div>`:''}
+   <label class="fld"><span>其他尺碼（用逗號分開）</span><input class="in" name="more" placeholder="例如 XXL, 38" autocomplete="off"></label>
+   ${cols.length>1?`<div class="fld"><span>邊隻色有呢個碼（可以揀幾隻）</span><div class="chips">${cols.map((c,i)=>`<button type="button" class="chip" data-c="${i}" aria-pressed="false">${esc(c||'冇寫顏色')}</button>`).join('')}</div></div>`:''}
+   <div class="two"><button type="button" class="btn q" id="ax">取消</button><button class="btn k" id="as">加入</button></div></form>`;
+  const f=$('form',e),on=k=>[...f.querySelectorAll(`[data-${k}][aria-pressed=true]`)].map(x=>x.dataset[k]);$('#ax').onclick=()=>drawAdd(p,false);
+  f.onclick=x=>{const b=x.target.closest('.chip');if(b)b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true')};
+  f.onsubmit=async x=>{x.preventDefault();const sizes=[...on('z'),...moreSizes(f.elements.more.value)],colors=cols.length>1?on('c').map(i=>cols[i]):cols;
+    if(!sizes.length)return toast(ERR.sizes);if(!colors.length)return toast(ERR.color);const b=$('#as');b.disabled=true;
+    try{const d=await api('addsizes',{product:p.id,sizes,colors});await loadCatalog();toast(`已加 ${d.added} 個碼`);if(view==='p'&&S.cur===p){drawRows(p);drawAdd(p,false);if(!S.editing)drawChart(p);patch()}}
+    catch(y){toast(msg(y));b.disabled=false}}}
+async function rmSize(p,id){const v=p.variants.find(x=>x.id===id);if(!v)return;if(Object.keys(STORE).some(s=>val(id,s)!==null))return toast('呢個碼入咗數。清空兩間店嘅數先移走到。');
+  if(!await ask('移走呢個碼？',label(v),[['移走',1],['唔移',null]]))return;
+  try{await api('rmsize',{variant:id});await loadCatalog();toast('已移走');if(view==='p'&&S.cur===p){drawRows(p);drawAdd(p,false);if(!S.editing)drawChart(p);patch()}}catch(x){toast(msg(x))}}
 // 就地改數，唔重畫：打緊字嘅格唔會被人沖走
 function patch(){
   if(view==='list')return drawList();if(view!=='p')return;const p=S.cur;let s=0;
@@ -321,7 +350,7 @@ function patch(){
     b.querySelectorAll('button,input').forEach(x=>x.disabled=!S.round)}
   $('#sum').textContent=s;$('#zero').hidden=!S.round||done(p);$('#nx').textContent=done(p)?'點完，下一件':'下一件未點';
 }
-function refresh(){if(view==='list')drawList();else if(view==='p'){patch();drawPhotos(S.cur);const n=$('#note'),k=S.notes[S.cur.id+'|'+S.store];if(n&&document.activeElement!==n){n.value=k?k.body:'';$('#nby').textContent=k?k.by_name+' 寫':''}}}
+function refresh(){if(view==='list')drawList();else if(view==='p'){if($('#rows').dataset.ids!==S.cur.variants.map(v=>v.id).join()){drawRows(S.cur);if(!S.editing)drawChart(S.cur)}patch();drawPhotos(S.cur);const n=$('#note'),k=S.notes[S.cur.id+'|'+S.store];if(n&&document.activeElement!==n){n.value=k?k.body:'';$('#nby').textContent=k?k.by_name+' 寫':''}}}
 
 function drawChart(p){const e=$('#chart'),c=p.chart;
   if(S.editing){
@@ -346,39 +375,47 @@ function zoomPhoto(p,id){const x=S.photos.find(y=>y.id===id);if(!x)return;const 
 async function shrink(f){let im;try{im=await createImageBitmap(f,{imageOrientation:'from-image'})}catch{im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=URL.createObjectURL(f)})}
   const w=im.naturalWidth||im.width,h=im.naturalHeight||im.height,k=Math.min(1,1600/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);
   const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(),'image/jpeg',.82))}
+async function sendPhoto(p,b,kind){const fd=new FormData();fd.append('file',b,'p.jpg');fd.append('product',p.id);fd.append('kind',kind);fd.append('store',S.store);
+  const d=await api('photo',fd);S.urls[d.photo.path]=URL.createObjectURL(b);S.photos.push(d.photo)}
 async function upload(p,files,inp){if(!files.length)return;const kind=S.kind;let ok=0,bad=null;inp.disabled=true;
   const say=t=>{const u=$('#upt');if(u&&S.cur===p)u.textContent=t};
   for(const f of files){say(`上載緊 ${ok+1} / ${files.length}⋯`);
-    try{let b;try{b=await shrink(f)}catch{throw {code:'file'}}const fd=new FormData();fd.append('file',b,'p.jpg');fd.append('product',p.id);fd.append('kind',kind);fd.append('store',S.store);
-      const d=await api('photo',fd);S.urls[d.photo.path]=URL.createObjectURL(b);S.photos.push(d.photo);ok++;if(view==='p'&&S.cur===p)drawPhotos(p)}catch(e){bad=e}}
+    try{let b;try{b=await shrink(f)}catch{throw {code:'file'}}await sendPhoto(p,b,kind);ok++;if(view==='p'&&S.cur===p)drawPhotos(p)}catch(e){bad=e}}
   inp.value='';inp.disabled=false;say('影相或者揀相');toast(bad?`${files.length-ok} 張上載唔到。${msg(bad)}`:`已上載 ${ok} 張相`)}
 
-function vAdd(){view='add';tabs('add');window.scrollTo(0,0);const SZ=['XS','S','M','L','XL','F'];
-  app.innerHTML=`<form class="pg"><h1>加貨品</h1><p class="mute" style="margin-top:6px">名單搵唔到嘅貨，喺度加返。加完就可以影相同入數。</p>
+function vAdd(){view='add';tabs('add');window.scrollTo(0,0);let shots=[],busy=0;
+  app.innerHTML=`<form class="pg"><h1>加貨品</h1><p class="mute" style="margin-top:6px">名單搵唔到嘅貨，喺度加返。如果件貨喺名單，只係少咗個碼，就入去件貨嗰頁撳「加尺碼」。</p>
+   <div class="fld"><span>相片（可以揀幾張）</span><div class="gr" id="ns" style="margin:0" hidden></div><label class="btn up q" id="nl" style="margin-top:8px"><span id="nt">影相或者揀相</span><input type="file" accept="image/*" multiple id="nf" aria-label="加相片"></label></div>
    <label class="fld"><span>貨品名</span><input class="in" name="title" maxlength="80" required></label><label class="fld"><span>顏色</span><input class="in" name="color" maxlength="20"></label>
    <label class="fld"><span>類別</span><select class="in" name="category">${CATS.map(c=>`<option>${c}</option>`).join('')}</select></label>
-   <div class="fld"><span>尺碼（可以揀幾個）</span><div class="chips" style="padding:0;flex-wrap:wrap">${SZ.map(s=>`<button type="button" class="chip" style="min-width:52px;min-height:46px" data-z="${s}" aria-pressed="false">${s==='F'?'均碼':s}</button>`).join('')}</div></div>
-   <label class="fld"><span>其他尺碼（用逗號分開）</span><input class="in" name="more" placeholder="例如 38, 39"></label><button class="btn k" style="margin-top:22px">加入名單</button></form>`;
-  const f=$('form');f.onclick=e=>{const b=e.target.closest('[data-z]');if(b)b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true')};
-  f.onsubmit=async e=>{e.preventDefault();const b=$('.btn.k',f);b.disabled=true;const el=f.elements;
-    try{const d=await api('addproduct',{title:el.title.value,color:el.color.value,category:el.category.value,sizes:[...[...f.querySelectorAll('[data-z][aria-pressed=true]')].map(x=>x.dataset.z),...el.more.value.split(/[,，、\s]+/).filter(Boolean)]});
-      await loadCatalog();go('/p/'+d.id)}catch(x){toast(msg(x));b.disabled=false}}}
+   <div class="fld zs"><span>尺碼（可以揀幾個）</span><div class="chips" style="padding:0;flex-wrap:wrap">${SZ.map(s=>`<button type="button" class="chip" data-z="${s}" aria-pressed="false">${szn(s)}</button>`).join('')}</div></div>
+   <label class="fld"><span>其他尺碼（用逗號分開）</span><input class="in" name="more" placeholder="例如 38, 39"></label><button class="btn k" id="go" style="margin:22px 0 14px">加入名單</button></form>`;
+  const f=$('form'),go1=$('#go'),draw=()=>{$('#ns').hidden=!shots.length;$('#ns').innerHTML=shots.map((x,i)=>`<div class="ph"><img src="${x.u}" alt="第 ${i+1} 張相"><button type="button" class="del" data-x="${i}" aria-label="唔要第 ${i+1} 張相"><i>×</i></button></div>`).join('');$('#nt').textContent=busy?'處理緊相片⋯':shots.length?'再加相':'影相或者揀相';go1.disabled=busy>0};
+  f.onclick=e=>{const b=e.target.closest('[data-z]'),x=e.target.closest('[data-x]');if(b)b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');if(x){URL.revokeObjectURL(shots[x.dataset.x].u);shots.splice(x.dataset.x,1);draw()}};
+  $('#nf').onchange=async e=>{const fs=[...e.target.files];e.target.value='';let bad=0;busy++;draw();for(const x of fs){try{const b=await shrink(x);shots.push({b,u:URL.createObjectURL(b)})}catch{bad++}}busy--;if(!f.isConnected)return;draw();if(bad)toast(`${bad} 張相用唔到，試下換另一張。`)};
+  f.onsubmit=async e=>{e.preventDefault();go1.disabled=true;$('#nf').disabled=true;const el=f.elements;let d;
+    try{d=await api('addproduct',{title:el.title.value,color:el.color.value,category:el.category.value,sizes:[...[...f.querySelectorAll('[data-z][aria-pressed=true]')].map(x=>x.dataset.z),...moreSizes(el.more.value)]})}
+    catch(x){toast(msg(x));go1.disabled=false;$('#nf').disabled=false;return}
+    // 貨品已經加咗：之後就算有相上載唔到都唔會叫人再撳多次，費事加重複
+    let bad=0;for(let i=0;i<shots.length;i++){go1.textContent=`上載緊相片 ${i+1} / ${shots.length}⋯`;try{await sendPhoto({id:d.id},shots[i].b,'item')}catch{bad++}}
+    try{await loadCatalog()}catch{S.products=[]}
+    if(f.isConnected){S.products.length?location.replace('#/p/'+d.id):go('/p/'+d.id)}toast(bad?`貨品已加，但有 ${bad} 張相上載唔到，喺呢頁再加。`:'已加入名單')}}
 
 /* ---------- 管理 ---------- */
 const when=t=>t?new Date(t).toLocaleString('zh-HK',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}):'–';
 async function vReport(){view='report';tabs('report');window.scrollTo(0,0);app.innerHTML='<p class="empty">計緊數⋯</p>';
-  try{const c=await api('catalog');S.rounds=c.rounds;const id=S.rep.id||(S.rounds[0]||{}).id;S.rep.id=id;S.rep.data=id?await api('pull',{round:id}):null}catch(e){app.innerHTML=`<p class="empty">${esc(msg(e))}</p>`;return}
+  try{await loadCatalog();const id=S.rep.id||(S.rounds[0]||{}).id;S.rep.id=id;S.rep.data=id?await api('pull',{round:id}):null}catch(e){app.innerHTML=`<p class="empty">${esc(msg(e))}</p>`;return}
   if(view==='report')drawReport()}
 function calc(){const d=S.rep.data,m={};for(const c of d.counts)m[c.variant_id+'|'+c.store]=c;const nt={};for(const n of d.notes)(nt[n.product_id]??=[]).push(`${STORE[n.store]}：${n.body}（${n.by_name}）`);
   return S.products.map(p=>({p,notes:nt[p.id]||[],rows:p.variants.map(v=>{const a=m[v.id+'|hl'],b=m[v.id+'|sj'],x=a?a.qty:S.rep.zero?0:null,y=b?b.qty:S.rep.zero?0:null,exp=d.round.expected[v.id]??null,full=x!==null&&y!==null,sum=x===null&&y===null?null:(x||0)+(y||0);
-    return {v,x,y,a,b,exp,full,sum,diff:full&&exp!==null?sum-exp:null}})}))}
+    return {v,x,y,a,b,exp,full,sum,extra:exp===null&&sum>0,diff:full&&exp!==null?sum-exp:null}})}))}
 function drawReport(){const d=S.rep.data,open=S.rounds.find(r=>!r.closed_at);
   const head=`<div class="pg"><h1>報告</h1>${S.rounds.length?`<label class="fld"><span>邊一輪</span><select class="in" id="rid">${S.rounds.map(r=>`<option value="${r.id}" ${r.id===S.rep.id?'selected':''}>${esc(r.name)}${r.closed_at?'（已完結）':'（進行中）'}</option>`).join('')}</select></label>`:'<p class="mute" style="margin-top:8px">未開始過點貨。開一輪，員工就可以入數。</p>'}
    <div class="two"><button class="btn ${open?'q':'k'}" id="nr">開新一輪</button>${open?'<button class="btn q" id="cr">完結今輪</button>':''}</div></div>`;
   let body='';
-  if(d&&d.round){const R=calc(),all=R.flatMap(r=>r.rows),sum=k=>all.reduce((a,r)=>a+(r[k]||0),0),bad=all.filter(r=>r.diff);
-    const show=R.map(r=>({...r,rows:S.rep.f==='all'?r.rows:r.rows.filter(x=>S.rep.f==='diff'?x.diff:!x.full)})).filter(r=>r.rows.length);
-    const c=x=>x===null?'<span class="mute">未點</span>':x,df=x=>x.diff===null?'–':x.diff===0?'0':`<span class="bad">${x.diff>0?'+':'−'}${Math.abs(x.diff)}</span>`;
+  if(d&&d.round){const R=calc(),all=R.flatMap(r=>r.rows),sum=k=>all.reduce((a,r)=>a+(r[k]||0),0),bad=all.filter(r=>r.diff||r.extra);
+    const show=R.map(r=>({...r,rows:S.rep.f==='all'?r.rows:r.rows.filter(x=>S.rep.f==='diff'?x.diff||x.extra:!x.full)})).filter(r=>r.rows.length);
+    const c=x=>x===null?'<span class="mute">未點</span>':x,df=x=>x.extra?'<span class="bad">冇呢個碼</span>':x.diff===null?'–':x.diff===0?'0':`<span class="bad">${x.diff>0?'+':'−'}${Math.abs(x.diff)}</span>`;
     body=`<div class="kp num"><div><b>${sum('x')}</b><span>荷蘭園點到（件）</span></div><div><b>${sum('y')}</b><span>上葡京點到（件）</span></div><div><b>${all.filter(r=>r.full).length} / ${all.length}</b><span>兩間店都點咗嘅碼</span></div><div><b class="${bad.length?'bad':''}">${bad.length}</b><span>同 Shopify 唔夾嘅碼</span></div></div>
      <div class="pg" style="padding-top:12px"><p class="sm mute">Shopify 庫存係 ${when(d.round.expected_at)} 嘅數。Shopify 冇分店，所以用兩間店加埋去對。</p><label class="chk"><input type="checkbox" id="z" ${S.rep.zero?'checked':''}>未點嘅當 0 件計</label>
      <button class="btn" id="csv" style="margin-top:6px">下載 Excel 表（CSV）</button></div>
@@ -396,7 +433,7 @@ function drawReport(){const d=S.rep.data,open=S.rounds.find(r=>!r.closed_at);
 function csv(){const d=S.rep.data,H=['貨品','中文名','類別','顏色','尺碼','SKU','荷蘭園','上葡京','合計','Shopify','差','荷蘭園點貨人','上葡京點貨人','網站狀態','備註'];
   // 開頭係 = + - @ 嘅文字 Excel 會當公式，前面加 '
   const cell=x=>{let s=String(x??'');if(typeof x!=='number'&&/^[=+\-@\t]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
-  const L=calc().flatMap(r=>r.rows.map((x,i)=>[r.p.title,r.p.zh,r.p.category,x.v.color,x.v.size,x.v.sku,x.x,x.y,x.sum,x.exp,x.diff,x.a&&x.a.by_name,x.b&&x.b.by_name,STAT[r.p.status]||'網站有售',i?'':r.notes.join('；')]));
+  const L=calc().flatMap(r=>r.rows.map((x,i)=>[r.p.title,r.p.zh,r.p.category,x.v.color,x.v.size,x.v.sku,x.x,x.y,x.sum,x.exp,x.extra?'Shopify 冇呢個碼':x.diff,x.a&&x.a.by_name,x.b&&x.b.by_name,STAT[r.p.status]||'網站有售',i?'':r.notes.join('；')]));
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+[H,...L].map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv'}));a.download=`BOL點貨-${d.round.name}.csv`;a.click()}
 function vSet(){view='set';tabs('set');window.scrollTo(0,0);const adm=S.me.role==='admin';
   app.innerHTML=`<div class="pg"><h1>設定</h1><p style="margin-top:10px">${esc(S.me.name)}<span class="mute">　${adm?'管理':'員工'}</span></p><div class="fld"><span>你喺邊間店</span>${segStore()}</div>
