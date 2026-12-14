@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-MO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#eceeef">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BOL 點貨">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<title>BOL 點貨</title>
+<style>
+:root{--bg:#eceeef;--card:#fff;--ink:#15181a;--mute:#5f676c;--line:#d3d8da;--soft:#f5f6f7;--red:#c8371a;--redbg:#fbebe7;--photo:#e3e6e7;
+  --sans:-apple-system,"PingFang HK","PingFang TC","Noto Sans TC","Helvetica Neue",sans-serif;--safe:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 var(--sans);min-height:100dvh;overflow-wrap:anywhere}
+button,input,select,textarea{font:inherit;color:inherit;border-radius:0}
+button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+[hidden]{display:none!important}
+#app{max-width:640px;margin:0 auto;padding-bottom:calc(84px + var(--safe))}
+.num{font-variant-numeric:tabular-nums}
+.mute{color:var(--mute)}.sm{font-size:13px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 18px;border:1px solid var(--ink);border-radius:8px;background:var(--card);font-weight:600;width:100%}
+.btn.k{background:var(--ink);color:#fff}
+.btn.s{min-height:44px;width:auto;padding:0 14px;font-size:15px}
+.btn.q{border-color:var(--line)}
+.fld{display:block;margin-top:16px}.fld>span{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+.in{width:100%;min-height:50px;padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:16px}
+textarea.in{min-height:76px;resize:vertical;display:block}
+.seg{display:flex;background:#dde1e3;border-radius:9px;padding:3px}
+.seg button{flex:1;min-height:42px;border-radius:7px;font-weight:600;font-size:15px;color:var(--mute);white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px #0002}
+
+/* 登入 */
+.login{max-width:400px;margin:0 auto;padding:12vh 24px 40px}
+.logo{font-weight:800;font-size:40px;letter-spacing:-.02em;line-height:1}
+.err{margin-top:14px;padding:12px 14px;background:var(--redbg);color:var(--red);border-radius:8px;font-size:15px}
+
+/* 貨品名單 */
+.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px}
+.top .r{display:flex;gap:10px;margin-top:10px}
+.top .in{min-height:46px}
+.prog{padding:4px 14px 0}
+.prog .l{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.prog .big{font-size:24px;font-weight:700}
+.bar{height:6px;background:#d3d8da;border-radius:3px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:var(--ink);transition:width .3s}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 14px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:20px;background:var(--card);font-size:14px;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.sep{flex:none;width:1px;background:var(--line);margin:6px 2px}
+.list{background:var(--card);border-block:1px solid var(--line)}
+.row{display:flex;gap:14px;width:100%;text-align:left;padding:12px 14px;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}.row:active{background:var(--soft)}
+.th{flex:none;width:72px;height:96px;border-radius:6px;background:var(--photo);object-fit:cover;display:grid;place-items:center;font-size:12px;color:var(--mute)}
+.row .b{min-width:0;flex:1}
+.row h3{font-size:15px;font-weight:600;line-height:1.35}
+.rail{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.t{display:inline-flex;gap:6px;min-height:26px;align-items:center;padding:0 8px;border:1px dashed #a9b1b5;border-radius:5px;font-size:13px;color:var(--mute)}
+.t.on{border:1px solid var(--ink);background:var(--ink);color:#fff}.t b{font-weight:700}
+.tag{display:inline-block;font-size:12px;padding:1px 7px;border:1px solid var(--line);border-radius:4px;color:var(--mute);margin-top:5px}
+.empty{padding:56px 28px;text-align:center;color:var(--mute)}
+.banner{margin:10px 14px 0;padding:12px 14px;border-radius:8px;background:var(--redbg);color:var(--red);font-size:14px}
+
+/* 貨品頁 */
+.bk{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:6px;background:var(--bg);padding:calc(6px + env(safe-area-inset-top,0px)) 8px 6px}
+.bk button{min-width:48px;min-height:44px;font-size:15px;font-weight:600;padding:0 8px;white-space:nowrap}
+.bk .s{margin-left:auto;padding-right:8px;font-size:14px;font-weight:600;white-space:nowrap}
+.pics{position:relative;background:var(--photo)}
+.pics .sc{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;height:min(34vh,340px)}.pics .sc::-webkit-scrollbar{display:none}
+.pics button{flex:none;width:100%;height:100%;scroll-snap-align:center}
+.pics img{width:100%;height:100%;object-fit:contain;display:block}
+.pics .n{position:absolute;right:12px;bottom:12px;background:#15181acc;color:#fff;font-size:13px;padding:3px 10px;border-radius:12px}
+.sec{background:var(--card);padding:18px 14px;margin-top:10px;border-block:1px solid var(--line)}
+.sec h2{font-size:17px;font-weight:700}
+.sec .hd{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px}
+.sec h1{font-size:20px;line-height:1.3;font-weight:700}
+.cg{font-weight:600;font-size:15px;margin:16px 0 2px}
+.cr{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.cr .sz{flex:1;min-width:0}.cr .sz b{font-size:20px;display:block;line-height:1.25}.cr .sz small{display:block;font-size:12px;color:var(--mute)}
+.st{display:flex;flex:none;border:1px solid var(--ink);border-radius:9px;overflow:hidden;background:var(--card)}
+.st button{width:56px;height:54px;font-size:26px;font-weight:500;line-height:1;background:var(--soft)}.st button:active{background:var(--line)}
+.st input{width:66px;height:54px;border:0;border-inline:1px solid var(--line);text-align:center;font-size:24px;font-weight:700;background:transparent;-moz-appearance:textfield;font-variant-numeric:tabular-nums}
+.st input::placeholder{color:#a9b1b5;font-weight:400}
+.st.on{background:var(--ink)}.st.on input{color:#fff}
+.tot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-top:14px;font-weight:700}
+.tw{overflow-x:auto;margin-top:8px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:10px 8px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}
+th{font-size:13px;color:var(--mute);font-weight:600}td:first-child,th:first-child{text-align:left;font-weight:700}
+.ed input{width:64px;height:46px;border:1px solid var(--line);border-radius:6px;text-align:center;font-size:16px;background:var(--card)}
+.ed th,.ed td{padding:5px 3px;border:0}
+.two{display:flex;gap:10px;margin-top:14px}
+.gr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.ph{position:relative;aspect-ratio:3/4;border-radius:7px;overflow:hidden;background:var(--photo);display:block;width:100%}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph span{position:absolute;left:0;right:0;bottom:0;padding:4px 6px;font-size:12px;background:#15181abf;color:#fff;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.up{position:relative;overflow:hidden;margin-top:12px}.up input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font-size:0}
+
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);padding:0 0 var(--safe)}
+.tabs>div{display:flex;max-width:640px;margin:0 auto;gap:10px}
+.tabs .tb{flex:1;min-height:60px;font-size:15px;font-weight:600;color:var(--mute);border-top:3px solid transparent;margin-top:-1px}
+.tabs .tb[aria-current=page]{color:var(--ink);border-color:var(--ink)}
+.tabs .nx{padding:9px 14px}
+
+/* 報告 */
+.pg{padding:calc(18px + env(safe-area-inset-top,0px)) 14px 0}.pg h1{font-size:24px;font-weight:700}
+.kp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border-block:1px solid var(--line);margin-top:14px}
+.kp div{background:var(--card);padding:14px}.kp b{display:block;font-size:26px;line-height:1.2}.kp span{font-size:13px;color:var(--mute)}
+.rp{padding:14px;border-bottom:1px solid var(--line);background:var(--card)}
+.rp .h{display:flex;gap:12px;text-align:left;width:100%}.rp .th{width:45px;height:60px}.rp h3{font-size:15px;line-height:1.35}
+.rp th,.rp td{padding:7px 5px;font-size:14px}.rp th{font-size:12px}
+.bad{color:var(--red);font-weight:700}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}.chk input{width:22px;height:22px;accent-color:var(--ink)}
+
+dialog{border:0;border-radius:14px;padding:22px;max-width:360px;width:calc(100% - 40px);margin:auto;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#15181a99}dialog h2{font-size:18px;margin-bottom:8px}dialog .btn{margin-top:10px}
+#view{max-width:none;max-height:none;width:100%;height:100dvh;border-radius:0;padding:0;background:#15181a;overflow:hidden}
+#view .sc{display:flex;height:100%;overflow:auto hidden;scroll-snap-type:x mandatory}
+#view .sc img{flex:none;width:100%;height:100%;object-fit:contain;scroll-snap-align:center}
+#view .x{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px;z-index:2}
+#view .d{position:absolute;bottom:calc(20px + var(--safe));left:20px;right:20px;width:auto;z-index:2;margin:0}
+#toast{position:fixed;left:50%;bottom:calc(92px + var(--safe));transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:9px;font-size:15px;z-index:20;opacity:0;pointer-events:none;transition:opacity .2s;width:max-content;max-width:calc(100% - 40px)}
+#toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"><p class="empty">載入緊⋯</p></div>
+<nav class="tabs" id="tabs" hidden></nav>
+<dialog id="dlg"></dialog><dialog id="view" aria-label="相片"></dialog>
+<div id="toast" role="status"></div>
+<script>
+'use strict';
+const API=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?'/api':'https://kofnsxbxkovnvygzojeq.supabase.co/functions/v1/stock';
+const STORE={hl:'荷蘭園',sj:'上葡京'},KIND={item:'貨品',size:'尺碼表',defect:'瑕疵'};
+const STAT={DRAFT:'網站未上架',UNLISTED:'網站隱藏',MANUAL:'員工加嘅貨'};
+const CATS=['上衣','恤衫','衛衣針織','背心','外套','褲','裙','配件'];
+const COLS={褲:['腰圍','臀圍','褲長','大腿圍','褲腳'],裙:['腰圍','臀圍','裙長','下擺'],背心:['衣長','胸圍','肩寬'],配件:['長','闊','高']};
+const ERR={pin:'PIN 碼唔啱，再試一次。',wait:'試錯太多次，等 15 分鐘再試。',name:'請填名。',net:'連唔到網絡，檢查下 Wi-Fi 或者數據再試。',closed:'今輪點貨已經完結，入唔到數。',
+  file:'呢張相用唔到，試下換另一張。',forbidden:'你嘅 PIN 做唔到呢樣嘢。',pinformat:'PIN 要 6 至 12 個數字。',pinsame:'員工同管理嘅 PIN 唔可以一樣。',title:'請填貨品名。'};
+const $=(s,r=document)=>r.querySelector(s),app=$('#app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{return JSON.parse(localStorage.getItem('bolstock_'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('bolstock_'+k,JSON.stringify(v))}catch{}}};
+const S={me:LS.get('me'),store:LS.get('store','hl'),products:[],byId:{},rounds:[],round:null,counts:{},notes:{},photos:[],urls:{},pend:LS.get('pend',{}),
+  f:{st:'todo',cat:'',q:''},rep:{data:null,id:null,f:'diff',zero:false},offline:false,scroll:0,editing:false,kind:'item'};
+
+async function api(a,body={}){
+  const form=body instanceof FormData;let r;
+  try{r=await fetch(API,{method:'POST',headers:{...(S.me?{Authorization:'Bearer '+S.me.token}:{}),...(form?{}:{'Content-Type':'application/json'})},body:form?body:JSON.stringify({a,...body})})}
+  catch{throw {code:'net'}}
+  const d=await r.json().catch(()=>({error:'server'}));
+  if(!r.ok||d.error){if(d.error==='auth'&&S.me){S.me=null;LS.set('me',null);route()}throw {code:d.error||'server'}}
+  return d;
+}
+const msg=e=>ERR[e&&e.code]||'出咗錯，未儲存到，請再試。';
+let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2600)}
+function ask(title,text,btns){return new Promise(res=>{const d=$('#dlg');let v=null;
+  d.innerHTML=`<h2>${esc(title)}</h2><p class="mute">${esc(text)}</p>`+btns.map((b,i)=>`<button class="btn ${i?'q':'k'}" data-i="${i}">${esc(b[0])}</button>`).join('');
+  d.onclick=e=>{const b=e.target.closest('[data-i]');if(b){v=btns[b.dataset.i][1];d.close()}};d.onclose=()=>res(v);d.showModal()})}
+
+/* ---------- 資料 ---------- */
+async function loadCatalog(){const d=await api('catalog');S.products=d.products;S.rounds=d.rounds;S.byId=Object.fromEntries(d.products.map(p=>[p.id,p]))}
+let sig='';
+async function pull(){
+  if(!S.me)return;
+  try{
+    const d=await api('pull');S.offline=false;
+    S.round=d.round;S.counts={};for(const c of d.counts)S.counts[c.variant_id+'|'+c.store]=c;
+    S.notes={};for(const n of d.notes)S.notes[n.product_id+'|'+n.store]=n;
+    S.photos=d.photos;
+    const need=d.photos.map(p=>p.path).filter(p=>!S.urls[p]);
+    if(need.length)Object.assign(S.urls,(await api('urls',{paths:need})).urls);
+    const ns=JSON.stringify([d.round&&d.round.id,d.counts,d.notes,d.photos.map(p=>p.id)]);
+    if(ns!==sig){sig=ns;refresh()}
+  }catch(e){if(e.code==='net')S.offline=true}
+  status();
+}
+const key=(v,s=S.store)=>v+'|'+s;
+const val=(v,s)=>{const k=key(v,s);return k in S.pend?S.pend[k].qty:S.counts[k]?S.counts[k].qty:null};
+const done=(p,s)=>p.variants.every(v=>val(v.id,s)!==null);
+const started=p=>p.variants.some(v=>val(v.id)!==null);
+const pics=p=>S.photos.filter(x=>x.product_id===p.id);
+const thumb=p=>p.images[0]?cdn(p.images[0],200):S.urls[(pics(p).find(x=>x.kind==='item')||{}).path];
+const cdn=(u,w)=>u+(u.includes('?')?'&':'?')+'width='+w;
+
+let ft,flushing=false;
+function setQty(v,q){
+  const k=key(v);if(!S.round)return toast(ERR.closed);
+  if(!(k in S.pend))S.pend[k]={base:S.counts[k]?S.counts[k].qty:null,round:S.round.id};
+  S.pend[k].qty=q;LS.set('pend',S.pend);patch();status();clearTimeout(ft);ft=setTimeout(flush,500);
+}
+async function flush(){
+  if(flushing||!S.me)return;flushing=true;
+  try{
+    for(const k of Object.keys(S.pend)){
+      const p=S.pend[k];if(!p)continue;const [v,store]=k.split('|'),sent=p.qty;
+      if(S.round&&p.round!==S.round.id){delete S.pend[k];toast('有數係上一輪留低，已經唔計');continue}
+      let r;
+      try{r=await api('count',{variant:v,store,qty:sent,base:p.base,force:p.force});S.offline=false}
+      catch(e){if(e.code==='net'){S.offline=true;break}if(e.code==='auth')break;delete S.pend[k];toast(msg(e));continue}
+      if(r.conflict){
+        const add=r.qty+(sent??0)-(p.base??0),pr=prodOf(v),vv=pr&&pr.variants.find(x=>x.id===v);
+        const o=[[`用我嘅：${sent??'未點'}`,sent],[`用 ${r.by} 嘅：${r.qty}`,r.qty]];if(sent!==null&&add>Math.max(r.qty,sent))o.unshift([`兩個加埋：${add}`,add]);
+        const c=await ask('同一個碼有兩個數',`${pr?pr.title:''} ${vv?label(vv):''}：${r.by} 入咗 ${r.qty}，你入咗 ${sent??'未點'}。如果兩個人點嘅係唔同位置嘅貨，就揀加埋。`,o);
+        S.counts[k]={variant_id:v,store,qty:r.qty,by_name:r.by};
+        if(c===null||c===r.qty)delete S.pend[k];else Object.assign(S.pend[k],{qty:c,base:r.qty,force:true});
+        if(S.pend[k]){flushing=false;LS.set('pend',S.pend);return flush()}
+        continue;
+      }
+      if(sent===null)delete S.counts[k];else S.counts[k]={variant_id:v,store,qty:sent,by_name:S.me.name};
+      if(S.pend[k].qty===sent)delete S.pend[k];else S.pend[k]={...S.pend[k],base:sent,force:false};
+    }
+  }finally{flushing=false;LS.set('pend',S.pend);patch();status()}
+  if(Object.keys(S.pend).length){clearTimeout(ft);ft=setTimeout(flush,S.offline?5000:300)}
+}
+const prodOf=v=>S.products.find(p=>p.variants.some(x=>x.id===v));
+const label=v=>[v.color,v.size].filter(Boolean).join(' ')||'件數';
+function status(){const e=$('#sync');if(!e)return;const n=Object.keys(S.pend).length;
+  e.textContent=S.offline?(n?`冇網絡，${n} 個數未上載`:'冇網絡'):n?'儲存緊⋯':'已儲存';e.style.color=S.offline?'var(--red)':'var(--mute)'}
+
+/* ---------- 畫面 ---------- */
+let view='';
+function go(h){location.hash=h}
+async function route(){
+  const h=location.hash.replace(/^#\/?/,'');if(view==='list')S.scroll=window.scrollY;
+  if(!S.me)return vLogin();
+  if(!S.products.length){app.innerHTML='<p class="empty">載入緊貨品⋯</p>';
+    try{await loadCatalog();await pull()}catch(e){if(S.me){app.innerHTML=`<div class="empty"><p>${esc(msg(e))}</p><button class="btn" style="margin-top:16px" onclick="route()">再試</button></div>`}return}}
+  const [a,id]=h.split('/');S.editing=false;
+  if(a==='p'&&S.byId[id])vProduct(S.byId[id]);
+  else if(a==='add')vAdd();else if(a==='report'&&S.me.role==='admin')vReport();else if(a==='set')vSet();else vList();
+  status();
+}
+function tabs(cur){const t=$('#tabs');t.hidden=false;
+  t.innerHTML='<div>'+[['','點貨'],['add','加貨品'],...(S.me.role==='admin'?[['report','報告']]:[]),['set','設定']].map(([h,n])=>`<button class="tb" ${cur===h?'aria-current="page"':''} data-go="${h}">${n}</button>`).join('')+'</div>'}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go('/'+b.dataset.go)});
+
+function vLogin(){view='login';$('#tabs').hidden=true;
+  app.innerHTML=`<form class="login"><div class="logo">BOL</div><h1 style="font-size:20px;margin-top:6px">點貨系統</h1>
+  <label class="fld"><span>你個名</span><input class="in" name="name" maxlength="20" autocomplete="name" value="${esc(LS.get('name',''))}" required></label>
+  <label class="fld"><span>PIN 碼</span><input class="in" name="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" required></label>
+  <div class="fld"><span>你喺邊間店</span>${segStore()}</div>
+  <p class="err" role="alert" hidden></p><button class="btn k" style="margin-top:22px">開始點貨</button></form>`;
+  const f=$('form');bindStore(f,()=>{});
+  f.onsubmit=async e=>{e.preventDefault();const b=$('.btn.k',f),er=$('.err',f);b.disabled=true;er.hidden=true;
+    try{const name=f.elements.name.value.trim();S.me=await api('login',{name,pin:f.elements.pin.value.trim()});LS.set('me',S.me);LS.set('name',name);S.products=[];sig='';route()}
+    catch(x){er.textContent=msg(x);er.hidden=false;b.disabled=false}}}
+const segStore=()=>`<div class="seg" data-store>${Object.entries(STORE).map(([k,n])=>`<button type="button" data-s="${k}" aria-pressed="${S.store===k}">${n}</button>`).join('')}</div>`;
+function bindStore(r,cb){$('[data-store]',r).onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;S.store=b.dataset.s;LS.set('store',S.store);r.querySelectorAll('[data-s]').forEach(x=>x.setAttribute('aria-pressed',x===b));cb()}}
+
+function filtered(){const q=S.f.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  return S.products.filter(p=>(!S.f.cat||p.category===S.f.cat)&&(S.f.st==='all'||(S.f.st==='done')===done(p))&&
+    (!q.length||(p._s??=[p.title,p.zh,p.category,...p.variants.map(v=>v.sku+' '+v.color)].join(' ').toLowerCase(),q.every(w=>p._s.includes(w)))))}
+function vList(){view='list';tabs('');
+  app.innerHTML=`<div class="top">${segStore()}<div class="r"><input class="in" type="search" id="q" placeholder="搵貨名、顏色、SKU" aria-label="搵貨" value="${esc(S.f.q)}" autocomplete="off"></div></div>
+  <div id="prog" class="prog"></div><div class="chips" id="chips"></div><div id="list"></div>`;
+  bindStore(app,drawList);$('#q').oninput=e=>{S.f.q=e.target.value;drawList()};
+  $('#chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.st)S.f.st=b.dataset.st;else S.f.cat=S.f.cat===b.dataset.cat?'':b.dataset.cat;const x=$('#chips').scrollLeft;drawList();$('#chips').scrollLeft=x};
+  drawList();window.scrollTo(0,S.scroll)}
+function img(u,c){return u?`<img class="${c}" src="${esc(u)}" alt="" loading="lazy">`:`<span class="${c}">未有相</span>`}
+const badge=p=>STAT[p.status]?`<span class="tag">${STAT[p.status]}</span>`:'';
+function drawList(){
+  const n=S.products.filter(p=>done(p)).length,t=S.products.length;
+  $('#prog').innerHTML=(S.round?'':`<p class="banner" style="margin:0 0 10px">而家冇開緊點貨，${S.me.role==='admin'?'去「報告」開新一輪。':'要等管理人開新一輪先入到數。'}</p>`)+
+   `<div class="l"><span><b class="big num">${n}</b> <span class="mute num">/ ${t} 件點完</span></span><span class="sm" id="sync"></span></div><div class="bar"><i style="width:${t?n/t*100:0}%"></i></div>
+    <p class="sm mute" style="margin-top:8px">${S.round?esc(S.round.name):''}</p>`;
+  $('#chips').innerHTML=[['todo',`未點 ${t-n}`],['done',`點完 ${n}`],['all','全部']].map(([k,l])=>`<button class="chip num" data-st="${k}" aria-pressed="${S.f.st===k}">${l}</button>`).join('')+'<i class="sep"></i>'+
+   CATS.filter(c=>S.products.some(p=>p.category===c)).map(c=>`<button class="chip" data-cat="${c}" aria-pressed="${S.f.cat===c}">${c}</button>`).join('');
+  const L=filtered();
+  $('#list').innerHTML=L.length?`<div class="list">${L.map(p=>`<button class="row" data-go="p/${p.id}">${img(thumb(p),'th')}<span class="b"><h3>${esc(p.title)}</h3>${p.zh?`<span class="sm mute">${esc(p.zh)}</span><br>`:''}${badge(p)}<span class="rail">${rail(p)}</span></span></button>`).join('')}</div>`
+   :`<p class="empty">${S.f.q?'搵唔到。試下打少啲字，或者去「加貨品」。':S.f.st==='todo'?'呢度全部點完。':'未有點完嘅貨。'}</p>`;
+  status();
+}
+function rail(p){const multi=new Set(p.variants.map(v=>v.color)).size>1;
+  return p.variants.map(v=>{const q=val(v.id);return `<span class="t num ${q===null?'':'on'}">${esc((multi?v.color.replace(' / ','')+' ':'')+(v.size||(multi?'':'件數')))} <b>${q??'–'}</b></span>`}).join('')}
+
+function vProduct(p){view='p';S.cur=p;window.scrollTo(0,0);
+  const groups=[...new Set(p.variants.map(v=>v.color))],note=S.notes[p.id+'|'+S.store];
+  const ims=[...p.images.map(u=>cdn(u,900)),...(p.images.length?[]:pics(p).filter(x=>x.kind==='item').map(x=>S.urls[x.path]))];
+  app.innerHTML=`<div class="bk"><button data-go="">‹ 返去</button><span class="s">${STORE[S.store]}　<span id="sync" class="sm" style="font-weight:400"></span></span></div>
+  ${ims.length?`<div class="pics"><div class="sc" id="sc">${ims.map((u,i)=>`<button aria-label="放大第 ${i+1} 張相"><img src="${esc(u)}" alt="" ${i?'loading="lazy"':''}></button>`).join('')}</div><span class="n num" id="pn">1 / ${ims.length}</span></div>`:''}
+  <section class="sec" style="margin-top:0"><h1>${esc(p.title)}</h1><p class="mute">${esc([p.zh,p.price?'HK$'+Number(p.price):''].filter(Boolean).join('　'))}</p>${badge(p)}
+   ${S.round?'':'<p class="banner" style="margin:12px 0 0">而家冇開緊點貨，入唔到數。</p>'}
+   <div id="rows">${groups.map(g=>(g&&p.variants.some(v=>v.color===g&&v.size)?`<p class="cg">${esc(g)}</p>`:'')+p.variants.filter(v=>v.color===g).map(v=>`<div class="cr"><div class="sz"><b${v.size?'':' style="font-size:17px"'}>${esc(v.size||v.color||'件數')}</b><small>${esc(v.sku)}</small><small data-by="${v.id}"></small></div>
+     <div class="st" data-v="${v.id}"><button aria-label="減一" data-d="-1">−</button><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="–" aria-label="${esc(label(v))} 件數"><button aria-label="加一" data-d="1">+</button></div></div>`).join('')).join('')}</div>
+   <div class="tot"><span>合共 <span class="num" id="sum"></span> 件</span><button class="btn s q" id="zero">未填嘅全部 0</button></div></section>
+  <section class="sec"><div id="chart"></div></section>
+  <section class="sec"><h2>員工相片</h2><div class="seg" id="kind" style="margin-top:12px">${Object.entries(KIND).map(([k,n])=>`<button data-k="${k}" aria-pressed="${S.kind===k}">${n}</button>`).join('')}</div>
+   <label class="btn up"><span id="upt">影相或者揀相</span><input type="file" accept="image/*" multiple id="file" aria-label="上載相片"></label><div class="gr" id="ph"></div></section>
+  <section class="sec"><label><h2>備註</h2><textarea class="in" id="note" style="margin-top:12px" maxlength="500" placeholder="例如：M 碼有一件甩線">${esc(note?note.body:'')}</textarea></label><p class="sm mute" id="nby" style="margin-top:6px">${note?esc(note.by_name)+' 寫':''}</p></section>
+  ${S.me.role==='admin'&&p.source==='staff'?'<section class="sec"><button class="btn q" id="rm">喺名單移走呢件貨</button></section>':''}`;
+  const t=$('#tabs');t.hidden=false;t.innerHTML='<div class="nx"><button class="btn k" id="nx">下一件未點</button></div>';
+  $('#nx').onclick=()=>{const all=S.products.filter(x=>!S.f.cat||x.category===S.f.cat),i=all.indexOf(p),n=[...all.slice(i+1),...all.slice(0,Math.max(i,0))].find(x=>!done(x));
+    if(n)location.replace('#/p/'+n.id);else{toast(S.f.cat?`${S.f.cat}全部點完`:'全部點完');go('/')}};
+  const sc=$('#sc');if(sc){sc.onscroll=()=>{$('#pn').textContent=Math.round(sc.scrollLeft/sc.clientWidth)+1+' / '+ims.length};sc.onclick=e=>{const b=e.target.closest('button');if(b)zoom(ims.map(u=>u.replace('width=900','width=1600')),[...sc.children].indexOf(b))}}
+  const rows=$('#rows');
+  rows.onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;const v=b.parentNode.dataset.v,q=val(v);setQty(v,Math.min(9999,Math.max(0,(q??0)+ +b.dataset.d)))};
+  rows.addEventListener('focusin',e=>{if(e.target.matches('input'))e.target.select()});
+  rows.oninput=e=>{const i=e.target,c=i.value.replace(/\D/g,'').slice(0,4);if(c!==i.value)i.value=c;setQty(i.parentNode.dataset.v,c===''?null:+c)};
+  rows.onkeydown=e=>{if(e.key==='Enter'){const a=[...rows.querySelectorAll('input')],n=a[a.indexOf(e.target)+1];n?n.focus():e.target.blur()}};
+  $('#zero').onclick=()=>p.variants.forEach(v=>{if(val(v.id)===null)setQty(v.id,0)});
+  $('#kind').onclick=e=>{const b=e.target.closest('[data-k]');if(b){S.kind=b.dataset.k;$('#kind').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))}};
+  $('#file').onchange=e=>upload(p,[...e.target.files],e.target);
+  $('#ph').onclick=e=>{const b=e.target.closest('[data-i]');if(b)zoomPhoto(p,b.dataset.i)};
+  $('#note').onchange=async e=>{const body=e.target.value.trim(),k=p.id+'|'+S.store;
+    try{await api('note',{product:p.id,store:S.store,body});if(body)S.notes[k]={body,by_name:S.me.name};else delete S.notes[k];toast('備註已儲存')}catch(x){toast(msg(x))}};
+  if($('#rm'))$('#rm').onclick=async()=>{if(await ask('移走呢件貨？','名單唔會再見到佢，已經入咗嘅數會留喺紀錄。',[['移走',1],['唔移',null]])){try{await api('hide',{product:p.id});S.products=S.products.filter(x=>x!==p);delete S.byId[p.id];go('/')}catch(x){toast(msg(x))}}};
+  drawChart(p);drawPhotos(p);patch();status();
+}
+// 就地改數，唔重畫：打緊字嘅格唔會被人沖走
+function patch(){
+  if(view==='list')return drawList();if(view!=='p')return;const p=S.cur;let s=0;
+  for(const v of p.variants){const q=val(v.id),b=$(`.st[data-v="${CSS.escape(v.id)}"]`);if(!b)continue;s+=q??0;const i=$('input',b);
+    if(document.activeElement!==i||(i.value===''?null:+i.value)!==q)i.value=q??'';b.classList.toggle('on',q!==null);
+    const c=S.counts[key(v.id)];$(`[data-by="${CSS.escape(v.id)}"]`).textContent=c&&c.by_name!==S.me.name&&!(key(v.id) in S.pend)?c.by_name+' 點':'';
+    b.querySelectorAll('button,input').forEach(x=>x.disabled=!S.round)}
+  $('#sum').textContent=s;$('#zero').hidden=!S.round||done(p);$('#nx').textContent=done(p)?'點完，下一件':'下一件未點';
+}
+function refresh(){if(view==='list')drawList();else if(view==='p'){patch();drawPhotos(S.cur);const n=$('#note'),k=S.notes[S.cur.id+'|'+S.store];if(n&&document.activeElement!==n){n.value=k?k.body:'';$('#nby').textContent=k?k.by_name+' 寫':''}}}
+
+function drawChart(p){const e=$('#chart'),c=p.chart;
+  if(S.editing){
+    const cols=c?c.cols:COLS[p.category]||['衣長','胸圍','肩寬','袖長'],have=c?c.rows:[],sizes=[...new Set([...have.map(r=>r[0]),...p.variants.map(v=>v.size||'均碼')])];
+    e.innerHTML=`<div class="hd"><h2>改尺碼表</h2><span class="sm mute">單位 cm</span></div><div class="tw ed"><table><thead><tr><th>尺碼</th>${cols.map(x=>`<th><input value="${esc(x)}" aria-label="量度位置" maxlength="12"></th>`).join('')}</tr></thead>
+     <tbody>${sizes.map(s=>{const r=have.find(x=>x[0]===s)||[];return `<tr data-s="${esc(s)}"><td>${esc(s)}</td>${cols.map((x,i)=>`<td><input inputmode="decimal" value="${esc(r[i+1]||'')}" aria-label="${esc(s+' '+x)}" maxlength="12"></td>`).join('')}</tr>`}).join('')}</tbody></table></div>
+     <div class="two"><button class="btn q" id="cx">取消</button><button class="btn k" id="cs">儲存</button></div>`;
+    $('#cx').onclick=()=>{S.editing=false;drawChart(p)};
+    $('#cs').onclick=async ev=>{let cs=[...e.querySelectorAll('thead input')].map(i=>i.value.trim()),rs=[...e.querySelectorAll('tbody tr')].map(r=>[r.dataset.s,...[...r.querySelectorAll('input')].map(i=>i.value.trim())]);
+      const keep=cs.map((x,i)=>x&&rs.some(r=>r[i+1]));cs=cs.filter((_,i)=>keep[i]);rs=rs.map(r=>[r[0],...r.slice(1).filter((_,i)=>keep[i])]).filter(r=>r.slice(1).some(Boolean));ev.target.disabled=true;
+      try{const d=await api('chart',{product:p.id,cols:cs,rows:rs});p.chart=d.chart;p.chart_by=d.chart_by;S.editing=false;drawChart(p);toast('尺碼表已儲存')}catch(x){toast(msg(x));ev.target.disabled=false}};
+    return}
+  e.innerHTML=`<div class="hd"><h2>尺碼表</h2><button class="btn s q" id="ce">${c?'改':'填尺碼'}</button></div>`+(c?`<div class="tw"><table><thead><tr><th>尺碼</th>${c.cols.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${c.rows.map(r=>`<tr>${c.cols.map((_,i)=>i?'':`<td>${esc(r[0])}</td>`).join('')}${c.cols.map((_,i)=>`<td>${esc(r[i+1]||'–')}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="sm mute" style="margin-top:8px">單位 cm${p.chart_by?'，'+esc(p.chart_by)+' 改過（網站嗰份冇改到）':''}</p>`
+   :'<p class="mute">網站未有呢件貨嘅尺碼。量咗可以喺度填，或者影低張尺碼表。</p>');
+  $('#ce').onclick=()=>{S.editing=true;drawChart(p)};
+}
+function drawPhotos(p){const e=$('#ph');if(!e)return;e.innerHTML=pics(p).map(x=>`<button class="ph" data-i="${x.id}"><img src="${esc(S.urls[x.path]||'')}" alt="${KIND[x.kind]}相" loading="lazy"><span>${KIND[x.kind]}　${esc(x.by_name)}</span></button>`).join('')}
+function zoom(list,i,del){const d=$('#view');d.innerHTML=`<button class="btn s x">閂</button><div class="sc">${list.map(u=>`<img src="${esc(u)}" alt="">`).join('')}</div>${del?'<button class="btn d">刪除呢張相</button>':''}`;
+  d.showModal();const sc=$('.sc',d);sc.scrollLeft=sc.clientWidth*i;$('.x',d).onclick=()=>d.close();if(del)$('.d',d).onclick=del}
+function zoomPhoto(p,id){const x=S.photos.find(y=>y.id===id);if(!x)return;const own=S.me.role==='admin'||x.by_name===S.me.name;
+  zoom([S.urls[x.path]],0,own&&(async()=>{$('#view').close();if(!await ask('刪除呢張相？','刪咗攞唔返。',[['刪除',1],['唔刪',null]]))return;try{await api('unphoto',{id});S.photos=S.photos.filter(y=>y!==x);drawPhotos(p);toast('已刪除')}catch(e){toast(msg(e))}}))}
+async function shrink(f){let im;try{im=await createImageBitmap(f,{imageOrientation:'from-image'})}catch{im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=URL.createObjectURL(f)})}
+  const w=im.naturalWidth||im.width,h=im.naturalHeight||im.height,k=Math.min(1,1600/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);
+  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(),'image/jpeg',.82))}
+async function upload(p,files,inp){if(!files.length)return;const kind=S.kind;let ok=0,bad=null;inp.disabled=true;
+  const say=t=>{const u=$('#upt');if(u&&S.cur===p)u.textContent=t};
+  for(const f of files){say(`上載緊 ${ok+1} / ${files.length}⋯`);
+    try{let b;try{b=await shrink(f)}catch{throw {code:'file'}}const fd=new FormData();fd.append('file',b,'p.jpg');fd.append('product',p.id);fd.append('kind',kind);fd.append('store',S.store);
+      const d=await api('photo',fd);S.urls[d.photo.path]=URL.createObjectURL(b);S.photos.push(d.photo);ok++;if(view==='p'&&S.cur===p)drawPhotos(p)}catch(e){bad=e}}
+  inp.value='';inp.disabled=false;say('影相或者揀相');toast(bad?`${files.length-ok} 張上載唔到。${msg(bad)}`:`已上載 ${ok} 張相`)}
+
+function vAdd(){view='add';tabs('add');window.scrollTo(0,0);const SZ=['XS','S','M','L','XL','F'];
+  app.innerHTML=`<form class="pg"><h1>加貨品</h1><p class="mute" style="margin-top:6px">名單搵唔到嘅貨，喺度加返。加完就可以影相同入數。</p>
+   <label class="fld"><span>貨品名</span><input class="in" name="title" maxlength="80" required></label><label class="fld"><span>顏色</span><input class="in" name="color" maxlength="20"></label>
+   <label class="fld"><span>類別</span><select class="in" name="category">${CATS.map(c=>`<option>${c}</option>`).join('')}</select></label>
+   <div class="fld"><span>尺碼（可以揀幾個）</span><div class="chips" style="padding:0;flex-wrap:wrap">${SZ.map(s=>`<button type="button" class="chip" style="min-width:52px;min-height:46px" data-z="${s}" aria-pressed="false">${s==='F'?'均碼':s}</button>`).join('')}</div></div>
+   <label class="fld"><span>其他尺碼（用逗號分開）</span><input class="in" name="more" placeholder="例如 38, 39"></label><button class="btn k" style="margin-top:22px">加入名單</button></form>`;
+  const f=$('form');f.onclick=e=>{const b=e.target.closest('[data-z]');if(b)b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true')};
+  f.onsubmit=async e=>{e.preventDefault();const b=$('.btn.k',f);b.disabled=true;const el=f.elements;
+    try{const d=await api('addproduct',{title:el.title.value,color:el.color.value,category:el.category.value,sizes:[...[...f.querySelectorAll('[data-z][aria-pressed=true]')].map(x=>x.dataset.z),...el.more.value.split(/[,，、\s]+/).filter(Boolean)]});
+      await loadCatalog();go('/p/'+d.id)}catch(x){toast(msg(x));b.disabled=false}}}
+
+/* ---------- 管理 ---------- */
+const when=t=>t?new Date(t).toLocaleString('zh-HK',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}):'–';
+async function vReport(){view='report';tabs('report');window.scrollTo(0,0);app.innerHTML='<p class="empty">計緊數⋯</p>';
+  try{const c=await api('catalog');S.rounds=c.rounds;const id=S.rep.id||(S.rounds[0]||{}).id;S.rep.id=id;S.rep.data=id?await api('pull',{round:id}):null}catch(e){app.innerHTML=`<p class="empty">${esc(msg(e))}</p>`;return}
+  if(view==='report')drawReport()}
+function calc(){const d=S.rep.data,m={};for(const c of d.counts)m[c.variant_id+'|'+c.store]=c;const nt={};for(const n of d.notes)(nt[n.product_id]??=[]).push(`${STORE[n.store]}：${n.body}（${n.by_name}）`);
+  return S.products.map(p=>({p,notes:nt[p.id]||[],rows:p.variants.map(v=>{const a=m[v.id+'|hl'],b=m[v.id+'|sj'],x=a?a.qty:S.rep.zero?0:null,y=b?b.qty:S.rep.zero?0:null,exp=d.round.expected[v.id]??null,full=x!==null&&y!==null,sum=x===null&&y===null?null:(x||0)+(y||0);
+    return {v,x,y,a,b,exp,full,sum,diff:full&&exp!==null?sum-exp:null}})}))}
+function drawReport(){const d=S.rep.data,open=S.rounds.find(r=>!r.closed_at);
+  const head=`<div class="pg"><h1>報告</h1>${S.rounds.length?`<label class="fld"><span>邊一輪</span><select class="in" id="rid">${S.rounds.map(r=>`<option value="${r.id}" ${r.id===S.rep.id?'selected':''}>${esc(r.name)}${r.closed_at?'（已完結）':'（進行中）'}</option>`).join('')}</select></label>`:'<p class="mute" style="margin-top:8px">未開始過點貨。開一輪，員工就可以入數。</p>'}
+   <div class="two"><button class="btn ${open?'q':'k'}" id="nr">開新一輪</button>${open?'<button class="btn q" id="cr">完結今輪</button>':''}</div></div>`;
+  let body='';
+  if(d&&d.round){const R=calc(),all=R.flatMap(r=>r.rows),sum=k=>all.reduce((a,r)=>a+(r[k]||0),0),bad=all.filter(r=>r.diff);
+    const show=R.map(r=>({...r,rows:S.rep.f==='all'?r.rows:r.rows.filter(x=>S.rep.f==='diff'?x.diff:!x.full)})).filter(r=>r.rows.length);
+    const c=x=>x===null?'<span class="mute">未點</span>':x,df=x=>x.diff===null?'–':x.diff===0?'0':`<span class="bad">${x.diff>0?'+':'−'}${Math.abs(x.diff)}</span>`;
+    body=`<div class="kp num"><div><b>${sum('x')}</b><span>荷蘭園點到（件）</span></div><div><b>${sum('y')}</b><span>上葡京點到（件）</span></div><div><b>${all.filter(r=>r.full).length} / ${all.length}</b><span>兩間店都點咗嘅碼</span></div><div><b class="${bad.length?'bad':''}">${bad.length}</b><span>同 Shopify 唔夾嘅碼</span></div></div>
+     <div class="pg" style="padding-top:12px"><p class="sm mute">Shopify 庫存係 ${when(d.round.expected_at)} 嘅數。Shopify 冇分店，所以用兩間店加埋去對。</p><label class="chk"><input type="checkbox" id="z" ${S.rep.zero?'checked':''}>未點嘅當 0 件計</label>
+     <button class="btn" id="csv" style="margin-top:6px">下載 Excel 表（CSV）</button></div>
+     <div class="chips" id="rf">${[['diff','唔夾'],['miss','未點齊'],['all','全部']].map(([k,l])=>`<button class="chip" data-f="${k}" aria-pressed="${S.rep.f===k}">${l}</button>`).join('')}</div>
+     <div class="list">${show.map(r=>`<div class="rp"><button class="h" data-go="p/${r.p.id}">${img(thumb(r.p),'th')}<span><h3>${esc(r.p.title)}</h3><span class="sm mute">${esc(r.p.zh)}</span></span></button>
+      <div class="tw"><table><thead><tr><th>碼</th><th>荷蘭園</th><th>上葡京</th><th>合計</th><th>Shopify</th><th>差</th></tr></thead><tbody>${r.rows.map(x=>`<tr><td>${esc(label(x.v))}</td><td>${c(x.x)}</td><td>${c(x.y)}</td><td>${x.sum??'–'}</td><td>${x.exp??'冇'}</td><td>${df(x)}</td></tr>`).join('')}</tbody></table></div>${r.notes.map(n=>`<p class="sm mute" style="margin-top:6px">${esc(n)}</p>`).join('')}</div>`).join('')||`<p class="empty">${S.rep.f==='diff'?'兩間店都點咗嘅碼，全部同 Shopify 夾到數。':S.rep.f==='miss'?'全部點齊。':'未有貨品。'}</p>`}</div>`}
+  app.innerHTML=head+body;
+  if($('#rid'))$('#rid').onchange=e=>{S.rep.id=+e.target.value;vReport()};
+  $('#nr').onclick=async()=>{const n=new Date(),def=`${n.getFullYear()} 年 ${n.getMonth()+1} 月 ${n.getDate()} 日點貨`,dl=$('#dlg');
+    dl.innerHTML=`<form method="dialog"><h2>開新一輪</h2><p class="mute">${open?'而家進行緊嗰輪會完結，數會保留。':'所有貨由未點開始。'}</p><label class="fld"><span>名</span><input class="in" maxlength="40" value="${esc(def)}" required></label><button class="btn k" value="ok">開始</button><button class="btn q" value="" formnovalidate>取消</button></form>`;
+    dl.returnValue='';dl.onclick=null;dl.onclose=async()=>{if(dl.returnValue!=='ok')return;try{const r=await api('newround',{name:$('input',dl).value});S.rep.id=r.id;await pull();vReport();toast('新一輪已經開始')}catch(x){toast(msg(x))}};dl.showModal()};
+  if($('#cr'))$('#cr').onclick=async()=>{if(await ask('完結今輪點貨？','完結之後員工入唔到數，報告會保留。',[['完結',1],['未住',null]]))try{await api('closeround');await pull();vReport()}catch(x){toast(msg(x))}};
+  if($('#z')){$('#z').onchange=e=>{S.rep.zero=e.target.checked;drawReport()};$('#rf').onclick=e=>{const b=e.target.closest('[data-f]');if(b){S.rep.f=b.dataset.f;const y=scrollY;drawReport();scrollTo(0,y)}};$('#csv').onclick=csv}
+}
+function csv(){const d=S.rep.data,H=['貨品','中文名','類別','顏色','尺碼','SKU','荷蘭園','上葡京','合計','Shopify','差','荷蘭園點貨人','上葡京點貨人','網站狀態','備註'];
+  // 開頭係 = + - @ 嘅文字 Excel 會當公式，前面加 '
+  const cell=x=>{let s=String(x??'');if(typeof x!=='number'&&/^[=+\-@\t]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+  const L=calc().flatMap(r=>r.rows.map((x,i)=>[r.p.title,r.p.zh,r.p.category,x.v.color,x.v.size,x.v.sku,x.x,x.y,x.sum,x.exp,x.diff,x.a&&x.a.by_name,x.b&&x.b.by_name,STAT[r.p.status]||'網站有售',i?'':r.notes.join('；')]));
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+[H,...L].map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv'}));a.download=`BOL點貨-${d.round.name}.csv`;a.click()}
+function vSet(){view='set';tabs('set');window.scrollTo(0,0);const adm=S.me.role==='admin';
+  app.innerHTML=`<div class="pg"><h1>設定</h1><p style="margin-top:10px">${esc(S.me.name)}<span class="mute">　${adm?'管理':'員工'}</span></p><div class="fld"><span>你喺邊間店</span>${segStore()}</div>
+   ${adm?['staff','admin'].map(r=>`<form class="fld" data-r="${r}"><span>改${r==='staff'?'員工':'管理'} PIN</span><div style="display:flex;gap:10px"><input class="in" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="6 至 12 個數字" aria-label="新 PIN"><button class="btn s" style="min-height:50px;flex:none">更改</button></div></form>`).join('')+'<p class="sm mute" style="margin-top:8px">改咗之後，用舊 PIN 登入咗嘅手機要重新登入。</p>':''}
+   <button class="btn q" id="lo" style="margin-top:32px">登出</button></div>`;
+  bindStore(app,()=>{});
+  app.querySelectorAll('form').forEach(f=>f.onsubmit=async e=>{e.preventDefault();const pin=$('input',f).value.trim(),r=f.dataset.r;if(!/^\d{6,12}$/.test(pin))return toast(ERR.pinformat);
+    if(!await ask(`改${r==='staff'?'員工':'管理'} PIN？`,`新 PIN 係 ${pin}。記低佢，之後睇唔返。`,[['改',1],['唔改',null]]))return;
+    try{await api('setpin',{role:r,pin});if(r==='admin'){const t=S.me.name;S.me=null;S.me=await api('login',{name:t,pin});LS.set('me',S.me)}$('input',f)&&($('input',f).value='');toast('PIN 已更改')}catch(x){toast(msg(x))}});
+  $('#lo').onclick=async()=>{const n=Object.keys(S.pend).length;if(n&&!await ask('仲有數未上載',`${n} 個數未上載，登出就會冇咗。`,[['等上載完',null],['照登出',1]]))return;S.me=null;LS.set('me',null);S.pend={};LS.set('pend',{});S.products=[];go('/');route()}}
+
+addEventListener('hashchange',route);addEventListener('online',()=>{flush();pull()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){flush();pull()}});
+setInterval(()=>{if(!document.hidden&&S.me&&S.products.length&&!flushing)pull()},12000);
+addEventListener('beforeunload',e=>{if(Object.keys(S.pend).length&&!S.offline)e.preventDefault()});
+route().then(()=>{if(S.me)flush()});
+</script>
+</body>
+</html>
